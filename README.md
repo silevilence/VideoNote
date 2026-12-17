@@ -37,6 +37,14 @@ dotnet run --project VideoNote.Server --launch-profile http
 
 此示例需要 PowerShell 7。也可在设置页输入密钥，由 ASP.NET Data Protection 加密保存。接口不会返回密钥明文。预置模型名称和 128000 窗口为可编辑初值，应按提供商实际可用规格核实。
 
+## 工作台与常用操作
+
+- 桌面版在左下角切换浅色或深色，手机在顶部切换。首次打开使用浅色，当前浏览器会记住选择。窄屏通过底部导航切换页面。
+- 工作台的任务数量可以点开。进入任务列表后，按文件名搜索并配合状态筛选。点任务行查看报告、分段、日志和当时使用的提示词。
+- 在工作台点模板，或从“提示词模板”选择“使用模板”，可将内容带入新任务。需要长期复用自己的改动时，先复制内置模板，再编辑副本。
+- 配置提供商后，在对应行选择“管理模型”。“已配置模型”统计已保存的配置，密钥和模型能否正常调用还要在使用时确认。
+- 桌面版可对照报告提问。窄屏在“解读报告”和“视频问答”间切换，返回报告时会恢复阅读位置。分析中的任务需要先取消，等后台退出后再删除。
+
 ## 第一个视频与问答
 
 1. 使用仓库内 `tests/fixtures/sample.mkv`：125 秒合成测试图、正弦音轨和软字幕，可重复生成：`pwsh -File tests/fixtures/generate.ps1`。
@@ -68,7 +76,7 @@ dotnet VideoNote.Server.dll --urls http://127.0.0.1:5132
 
 ## Docker 部署示例
 
-`0.1.0` 镜像存在首页空白问题：缺少 Blazor 启动脚本，`/_framework/blazor.web.js` 返回 404。该问题已在 `0.1.1` 修复，`latest` 现指向修复后的镜像；仍固定在 `0.1.0` 的部署需重新拉取 `latest`，或把 `VIDEONOTE_VERSION` 改为 `0.1.1`。原因、验证与本地重建方式见 [Docker 故障排查](docs/docker.md#首页空白与启动脚本-404)。
+`0.1.0` 镜像存在首页空白问题：缺少 Blazor 启动脚本，`/_framework/blazor.web.js` 返回 404。该问题已在 `0.1.1` 修复，后续版本沿用此修复；仍固定在 `0.1.0` 的部署需重新拉取 `latest`，或把 `VIDEONOTE_VERSION` 改为 `0.2.0`。原因、验证与本地重建方式见 [Docker 故障排查](docs/docker.md#首页空白与启动脚本-404)。
 
 仓库提供 [Dockerfile](Dockerfile) 和单服务 [compose.yaml](compose.yaml)，使用本仓库 GHCR 镜像 `ghcr.io/silevilence/videonote`。推送 `V0.1.0` 形式的版本 tag 后，Actions 校验 changelog、构建并推送 `0.1.0` 镜像，再创建 GitHub Release 并同步 `latest`。Compose 默认使用 `latest`，可通过 `VIDEONOTE_VERSION` 固定版本；详见[版本发布与验证状态](docs/release.md)。须等待对应发布成功后再拉取镜像。容器启动与容器内主链路仍需按 [Docker 部署与验证](docs/docker.md) 验收。
 

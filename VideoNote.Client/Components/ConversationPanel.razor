@@ -12,7 +12,7 @@
         </span>
         @if (Enabled)
         {
-            <span class="chip chip-plain" style="margin-left:auto;">依据报告与分段理解</span>
+            <span class="chip chip-plain" style="margin-left:auto;"><a href="settings#conversation-model" target="_blank" rel="noopener" title="在新窗口设置对话模型">对话模型</a></span>
         }
     </div>
     @if (!Enabled)
@@ -26,7 +26,7 @@
     }
     else
     {
-        <p class="chat-hint">回答依据完整报告与分段理解。可在<a href="settings">模型设置</a>指定对话模型。</p>
+        <p class="chat-hint">回答基于解读报告和分段内容。</p>
         <ErrorAlert Message="@error" />
         @if (loading)
         {
@@ -45,7 +45,7 @@
                         <div class="chat-empty-ico">
                             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                         </div>
-                        <p>还没有对话，试着从这些问题开始：</p>
+                        <p>试试这些问题</p>
                         <div class="starter-row">
                             @foreach (var starter in Starters)
                             {
@@ -74,10 +74,9 @@
                 }
             </div>
             <div class="chat-composer">
-                <label class="field-label" for="conversation-question" style="margin-bottom:0.45rem;">你的问题</label>
                 <div class="chat-input-row">
                     <textarea id="conversation-question" class="form-control" rows="2" maxlength="8000"
-                        placeholder="针对视频内容提问，Enter 换行" disabled="@(sending || !loaded)" @bind="question" @bind:event="oninput"></textarea>
+                        aria-label="你的问题" placeholder="针对视频提问，Enter 换行" disabled="@(sending || !loaded)" @bind="question" @bind:event="oninput"></textarea>
                     @if (sending)
                     {
                         <button class="btn btn-danger" @onclick="Stop">停止回复</button>
@@ -126,15 +125,20 @@
         }
         if (chatModule is not null && (sending || scrollToBottom))
         {
+            var force = scrollToBottom;
             scrollToBottom = false;
-            try { await chatModule.InvokeVoidAsync("pinBottom", scrollBox); }
+            try { await chatModule.InvokeVoidAsync("pinBottom", scrollBox, force); }
             catch (JSDisconnectedException) { }
         }
     }
 
     private static string MsgClass(bool isUser) => isUser ? "conversation-message msg is-user" : "conversation-message msg is-bot";
 
-    private void UseStarter(string starter) => question = starter;
+    private async Task UseStarter(string starter)
+    {
+        question = starter;
+        await JS.InvokeVoidAsync("videoNote.focus", "conversation-question");
+    }
 
     private async Task Load()
     {
@@ -147,7 +151,7 @@
     private async Task Send()
     {
         if (sending || !loaded || string.IsNullOrWhiteSpace(question)) return;
-        sending = true; pending = question.Trim(); reply = ""; error = null;
+        scrollToBottom = true; sending = true; pending = question.Trim(); reply = ""; error = null;
         cancellation = new();
         try
         {

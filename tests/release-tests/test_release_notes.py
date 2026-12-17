@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,16 +34,19 @@ class ReleaseNotesTests(unittest.TestCase):
 
     def test_repository_release_and_case_insensitive_tag(self):
         changelog = (ROOT / "changelog.md").read_text(encoding="utf-8")
-        start = changelog.index("## V0.1.1")
+        project = ET.parse(ROOT / "VideoNote.Server/VideoNote.Server.csproj")
+        version = project.findtext("./PropertyGroup/Version")
+        self.assertTrue(version)
+        start = changelog.index(f"## V{version}")
         following = re.search(r"^##[ \t]", changelog[start + 3:], re.MULTILINE)
         section = changelog[start:start + 3 + following.start()] if following else changelog[start:]
         expected = section.strip() + "\n"
-        for tag in ("V0.1.1", "v0.1.1"):
+        for tag in (f"V{version}", f"v{version}"):
             with self.subTest(tag=tag):
                 result, notes, outputs = self.run_script(tag)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(notes, expected)
-                self.assertEqual(outputs, "version=0.1.1\n")
+                self.assertEqual(outputs, f"version={version}\n")
 
     def test_missing_version_fails_before_writing_outputs(self):
         result, notes, outputs = self.run_script("V9.9.9")

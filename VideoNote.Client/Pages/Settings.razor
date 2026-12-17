@@ -10,150 +10,127 @@
 <PageTitle>模型设置 · VideoNote</PageTitle>
 
 <div class="page-head">
-    <div class="titles">
-        <span class="eyebrow">CONTROL ROOM</span>
-        <h1>模型设置</h1>
-        <p class="page-sub">管理提供商连接及其模型能力。删除配置后历史任务保留，仅清空关联。</p>
-    </div>
+    <h1>模型设置</h1>
     <div class="head-actions">
-        <button type="button" class="btn btn-ghost" disabled="@Busy" @onclick="() => Run(Load)">刷新</button>
-        <button type="button" class="btn btn-primary" disabled="@Busy" @onclick="NewProvider">
-            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            新建提供商
-        </button>
+        <button class="icon-btn" title="刷新" aria-label="刷新" disabled="@Busy" @onclick="() => Run(Load)"><Icon Name="refresh" /></button>
+        <button class="btn btn-primary" disabled="@Busy" @onclick="NewProvider"><Icon Name="plus" />新建提供商</button>
     </div>
 </div>
-
-<ConversationSettingsForm />
-
-@if (Error is not null)
-{
-    <ErrorAlert Message="@Error" />
-}
+<p class="page-sub">先配置提供商的连接和密钥，再添加模型并勾选它支持的能力。</p>
+@if (providerInput is null && modelInput is null) { <ErrorAlert Message="@Error" /> }
+<NoticeAlert Message="@Notice" />
 @if (Busy && providers.Count == 0)
 {
     <LoadingCards Count="2" />
 }
-else if (providers.Count == 0)
+else if (providers.Count == 0 && Error is null)
 {
-    <div class="empty">
-        <div class="empty-ico">
-            <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-        </div>
-        <div class="empty-title">暂无提供商，请先添加。</div>
-        <p class="empty-desc">支持 OpenAI 兼容与 Gemini 原生两种协议。密钥可直存（加密）或引用服务端环境变量。</p>
-        <button type="button" class="btn btn-primary" disabled="@Busy" @onclick="NewProvider">新建提供商</button>
+    <div class="panel empty">
+        <div class="empty-ico"><Icon Name="model" /></div>
+        <h2>尚未添加提供商</h2>
+        <p>支持 OpenAI 兼容和 Gemini 原生协议。</p>
     </div>
 }
 else
 {
-    <div class="card-list">
-        @foreach (var p in providers)
-        {
-                <div class="item" @key="p.Id" style="@(selected?.Id == p.Id ? "border-color:rgba(240,179,92,0.5);" : "")">
+    @foreach (var provider in providers)
+    {
+        var providerModels = models.Where(m => m.ProviderId == provider.Id).ToList();
+        var expanded = selected?.Id == provider.Id;
+        <section class="panel provider" @key="provider.Id">
+            <div class="item">
+                <span class="tile"><Icon Name="model" /></span>
                 <div class="item-main">
-                    <div class="item-title">@p.Name</div>
+                    <h2>@provider.Name</h2>
                     <div class="item-meta">
-                        <span class="chip chip-plain">@ProtocolName(p.Protocol)</span>
-                        <span class="mono small">@p.BaseUrl</span>
+                        <span>@ProtocolName(provider.Protocol)</span>
+                        <span>@provider.BaseUrl</span>
                     </div>
                     <div class="item-meta">
-                        @if (p.ApiKeyEnvironmentVariable is { } env)
+                        @if (provider.ApiKeyEnvironmentVariable is { } env)
                         {
-                            <span class="chip chip-blue" title="密钥从服务端环境变量读取">ENV @env</span>
-                        }
-                        else if (p.HasApiKey)
-                        {
-                            <span class="chip chip-teal">密钥已加密保存</span>
+                            <span class="chip chip-blue">ENV @env</span>
+                            <span>请确认服务端已设置该环境变量</span>
                         }
                         else
                         {
-                            <span class="chip chip-slate">未配置密钥</span>
+                            <span class="chip">@(provider.HasApiKey ? "密钥已加密保存" : "未配置密钥")</span>
                         }
-                        @if (p.TranscriptionModel is { } tm)
+                        @if (provider.TranscriptionModel is { } tm)
                         {
-                            <span class="chip chip-violet" title="转写模型">转写 @tm</span>
+                            <span class="chip">转写 @tm</span>
                         }
                     </div>
                 </div>
                 <div class="item-actions">
-                    <button type="button" class="btn btn-sm @(selected?.Id == p.Id ? "btn-primary" : "btn-ghost")" disabled="@Busy" @onclick="() => Select(p)">管理模型</button>
-                    <button type="button" class="btn btn-sm btn-ghost" disabled="@Busy" @onclick="() => Edit(p)">编辑提供商</button>
-                    <button type="button" class="icon-btn danger" title="删除提供商" aria-label="删除提供商" disabled="@Busy" @onclick="() => Delete(p)">
-                        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                    </button>
+                    <button class="btn btn-sm btn-soft" aria-expanded="@expanded.ToString().ToLowerInvariant()" disabled="@Busy" @onclick="() => Select(provider)">@(expanded ? "收起模型" : "管理模型") · @providerModels.Count</button>
+                    <button class="btn btn-sm btn-ghost" disabled="@Busy" @onclick="() => Edit(provider)">编辑提供商</button>
+                    <button class="icon-btn danger" title="删除提供商" aria-label="删除提供商" disabled="@Busy" @onclick="() => Delete(provider)"><Icon Name="trash" /></button>
                 </div>
             </div>
-        }
-    </div>
+            @if (expanded)
+            {
+                <div class="provider-models">
+                    <div class="line">
+                        <h3>分析模型</h3>
+                        <button class="btn btn-sm btn-primary" disabled="@Busy" @onclick="NewModel"><Icon Name="plus" />新建模型</button>
+                    </div>
+                    @if (!providerModels.Any())
+                    {
+                        <div class="empty" style="padding:1.8rem 1.2rem;">
+                            <div class="empty-title">该提供商尚未添加模型。</div>
+                            <p class="empty-desc">新建模型后，即可在对应的理解模式下选择它。</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="card-list">
+                            @foreach (var m in providerModels)
+                            {
+                                <div class="item" @key="m.Id">
+                                    <div class="item-main">
+                                        <div class="item-title mono">@m.ModelId</div>
+                                        <div class="item-meta">
+                                            <span class="tc">上下文 @m.ContextWindow.ToString("N0") token</span>
+                                        </div>
+                                        <div class="item-meta">
+                                            @foreach (var cap in Caps(m))
+                                            {
+                                                <span class="cap">@cap</span>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="item-actions">
+                                        <button type="button" class="btn btn-sm btn-ghost" disabled="@Busy" @onclick="() => Edit(m)">编辑模型</button>
+                                        <button type="button" class="icon-btn danger" title="删除模型" aria-label="删除模型" disabled="@Busy" @onclick="() => Delete(m)">
+                                            <Icon Name="trash" />
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
 }
 
+@if (loaded)
+{
+    <ConversationSettingsForm Models="models" Providers="providers" />
+}
 @if (providerInput is not null)
 {
-    <section class="panel" style="margin-top:1rem;">
-        <h2 class="panel-title">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-            @(providerId is null ? "新建提供商" : "编辑提供商")
-        </h2>
-        <ProviderForm Value="providerInput" Busy="Busy" Save="SaveProvider" Cancel="() => providerInput = null" />
-    </section>
+    <EditorDialog Title="@(providerId is null ? "新建提供商" : "编辑提供商")" Error="@Error" Busy="Busy" Cancel="Cancel">
+        <ProviderForm Value="providerInput" Editing="@(providerId is not null)" Busy="Busy" Save="SaveProvider" Cancel="Cancel" />
+    </EditorDialog>
 }
-
-@if (selected is not null)
+@if (modelInput is not null)
 {
-    <section class="panel" style="margin-top:1rem; border-color:rgba(240,179,92,0.35);">
-        <h2 class="panel-title">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 7h5M17 17h5"/></svg>
-            「@selected.Name」的模型
-            <span class="grow"></span>
-            <button type="button" class="btn btn-sm btn-primary" disabled="@Busy" @onclick="NewModel">
-                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                新建模型
-            </button>
-        </h2>
-        @if (models.Count == 0 && modelInput is null)
-        {
-            <div class="empty" style="padding:1.8rem 1.2rem;">
-                <div class="empty-title">该提供商尚未添加模型。</div>
-                <p class="empty-desc">添加模型 ID 并勾选能力标记（思考、工具调用、流式、图片、音频、视频）。能力将决定任务模式下是否可选中。</p>
-            </div>
-        }
-        else if (models.Count > 0)
-        {
-            <div class="card-list">
-                @foreach (var m in models)
-                {
-                    <div class="item" @key="m.Id">
-                        <div class="item-main">
-                            <div class="item-title mono">@m.ModelId</div>
-                            <div class="item-meta">
-                                <span class="tc">上下文 @m.ContextWindow.ToString("N0") tok</span>
-                            </div>
-                            <div class="item-meta">
-                                @foreach (var cap in Caps(m))
-                                {
-                                    <span class="cap">@cap</span>
-                                }
-                            </div>
-                        </div>
-                        <div class="item-actions">
-                            <button type="button" class="btn btn-sm btn-ghost" disabled="@Busy" @onclick="() => Edit(m)">编辑模型</button>
-                            <button type="button" class="icon-btn danger" title="删除模型" aria-label="删除模型" disabled="@Busy" @onclick="() => Delete(m)">
-                                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                            </button>
-                        </div>
-                    </div>
-                }
-            </div>
-        }
-        @if (modelInput is not null)
-        {
-            <div style="margin-top:1rem; padding-top:1rem; border-top:1px dashed var(--line);">
-                <h3 style="margin-bottom:0.9rem;">@(modelId is null ? "新建模型" : "编辑模型")</h3>
-                <ModelForm Value="modelInput" Busy="Busy" Save="SaveModel" Cancel="() => modelInput = null" />
-            </div>
-        }
-    </section>
+    <EditorDialog Title="@(modelId is null ? "新建模型" : "编辑模型")" Error="@Error" Busy="Busy" Cancel="Cancel">
+        <ModelForm Value="modelInput" Busy="Busy" Save="SaveModel" Cancel="Cancel" />
+    </EditorDialog>
 }
 
 @code {
@@ -166,42 +143,44 @@ else
 
     protected override Task OnInitializedAsync() => Run(Load);
 
+    private bool loaded;
     private async Task Load()
     {
-        providers = await Api.Get<List<ProviderDto>>("api/providers");
-        if (selected is not null)
-        {
-            selected = providers.FirstOrDefault(p => p.Id == selected.Id);
-            models = selected is null ? [] : await Api.Get<List<ModelDto>>($"api/models?providerId={selected.Id}");
-        }
+        var list = await Api.Get<List<ProviderDto>>("api/providers");
+        models = await Api.Get<List<ModelDto>>("api/models");
+        providers = list;
+        selected = providers.FirstOrDefault(p => p.Id == selected?.Id);
+        loaded = true;
     }
-    private void NewProvider() { providerId = null; providerInput = new(); }
+
+    private void Cancel() { providerInput = null; modelInput = null; ResetFeedback(); }
+    private void NewProvider() { ResetFeedback(); providerId = null; providerInput = new(); }
     private void Edit(ProviderDto p)
     {
+        ResetFeedback();
         providerId = p.Id;
         providerInput = ProviderInput.From(p);
     }
-    private Task Select(ProviderDto p) => Run(async () =>
-    {
-        selected = p; modelInput = null;
-        models = await Api.Get<List<ModelDto>>($"api/models?providerId={p.Id}");
-    });
+    private void Select(ProviderDto p) => selected = selected?.Id == p.Id ? null : p;
+
     private Task SaveProvider() => Run(async () =>
     {
         await Api.Send(providerId is null ? HttpMethod.Post : HttpMethod.Put,
             providerId is null ? "api/providers" : $"api/providers/{providerId}", providerInput);
+        Notice = $"已保存提供商「{providerInput!.Name}」。";
         providerInput = null; await Load();
     });
     private Task Delete(ProviderDto p) => Run(async () =>
     {
         if (!await JS.InvokeAsync<bool>("confirm", $"删除提供商「{p.Name}」及其全部模型？历史分析任务将保留，模型关联会被清空。")) return;
         await Api.Delete($"api/providers/{p.Id}");
-        if (providerId == p.Id) providerInput = null;
+        Notice = $"已删除提供商「{p.Name}」及其模型。";
         modelInput = null; await Load();
     });
-    private void NewModel() { modelId = null; modelInput = new() { ProviderId = selected!.Id }; }
+    private void NewModel() { ResetFeedback(); modelId = null; modelInput = new() { ProviderId = selected!.Id }; }
     private void Edit(ModelDto m)
     {
+        ResetFeedback();
         modelId = m.Id;
         modelInput = ModelInput.From(m);
     }
@@ -209,13 +188,14 @@ else
     {
         await Api.Send(modelId is null ? HttpMethod.Post : HttpMethod.Put,
             modelId is null ? "api/models" : $"api/models/{modelId}", modelInput);
+        Notice = $"已保存模型「{modelInput!.ModelId}」。";
         modelInput = null; await Load();
     });
     private Task Delete(ModelDto m) => Run(async () =>
     {
         if (!await JS.InvokeAsync<bool>("confirm", $"删除模型「{m.ModelId}」？历史任务保留，模型关联清空。")) return;
         await Api.Delete($"api/models/{m.Id}");
-        if (modelId == m.Id) modelInput = null;
+        Notice = $"已删除模型「{m.ModelId}」。";
         await Load();
     });
     private static string ProtocolName(string protocol) => protocol switch

@@ -6,18 +6,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
     <ResourcePreloader />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <script src="@Assets["ui.js"]"></script>
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <ImportMap />
-    <link rel="icon" type="image/png" sizes="64x64" href="@Assets["favicon.png"]" />
-    <HeadOutlet @rendermode="new InteractiveWebAssemblyRenderMode(prerender: false)" />
+    <link rel="icon" type="image/svg+xml" href="@Assets["mark.svg"]" />
+    @if (IsError)
+    {
+        <title>请求失败 · VideoNote</title>
+    }
+    else
+    {
+        <HeadOutlet @rendermode="new InteractiveWebAssemblyRenderMode(prerender: false)" />
+    }
 </head>
 
 <body>
-    <Routes @rendermode="new InteractiveWebAssemblyRenderMode(prerender: false)" />
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @if (IsError)
+    {
+        <main class="content"><VideoNote.Server.Components.Pages.Error /></main>
+    }
+    else
+    {
+        <div class="boot" role="status"><span class="spinner"></span>正在加载 VideoNote…</div>
+        <Routes @rendermode="new InteractiveWebAssemblyRenderMode(prerender: false)" />
+        <script src="@Assets["_framework/blazor.web.js"]"></script>
+    }
 </body>
 
 </html>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private bool IsError => HttpContext.Request.Path == "/Error";
+}

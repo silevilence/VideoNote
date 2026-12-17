@@ -84,8 +84,8 @@ async function verifyStaticAssets(directory, base) {
                 errors.push(`${request.failure()?.errorText} ${request.url()}`);
         });
         await page.goto(base, { waitUntil: 'domcontentloaded' });
-        await page.getByRole('heading', { name: '把视频放映成一份结构化解读' }).waitFor();
-        await page.getByRole('link', { name: '查看任务列表', exact: true }).click();
+        await page.getByRole('heading', { name: '视频解读工作台' }).waitFor();
+        await page.getByRole('link', { name: '查看全部', exact: true }).click();
         await page.waitForURL('**/tasks');
         await page.getByRole('heading', { name: '任务列表', exact: true }).waitFor();
         for (const [route, heading] of [
@@ -95,9 +95,14 @@ async function verifyStaticAssets(directory, base) {
             await page.getByRole('heading', { name: heading, exact: true }).waitFor();
         }
         await page.goto(base + '/not-found', { waitUntil: 'networkidle' });
-        await page.getByText('404 · 这一帧不存在', { exact: true }).waitFor();
+        await page.getByText('找不到页面', { exact: true }).waitFor();
+        await page.goto(base + '/Error');
+        await page.getByRole('heading', { name: '暂时无法打开页面' }).waitFor();
+        await page.getByText(/^请求编号 \S+/).waitFor();
+        await page.getByRole('link', { name: '返回工作台' }).click();
+        await page.getByRole('heading', { name: '视频解读工作台' }).waitFor();
         assert.deepEqual(errors, []);
-        console.log('PASS: homepage, task list, new task, settings, prompts and not-found pages render without resource errors.');
+        console.log('PASS: homepage, task list, new task, settings, prompts, request error and not-found pages render without resource errors.');
     } finally {
         if (browser) await browser.close();
         if (server.exitCode === null && !spawnError) {

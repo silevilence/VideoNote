@@ -1,37 +1,52 @@
 @inherits OperationPage
 @inject VideoNote.Client.Services.ApiClient Api
 @using VideoNote.Shared.Contracts
-<section class="panel" style="margin-bottom:1rem;">
-    <h2 class="panel-title">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        对话模型 <span class="chip chip-plain">全局偏好</span>
-    </h2>
-    <p class="hint" style="margin:0 0 0.9rem;">指定任务详情页「视频问答」使用的模型；未指定时回退到各任务自己的分析模型。修改对所有任务生效，历史对话保留。</p>
+
+<section class="panel conversation-pref">
+    <h2 class="panel-title"><Icon Name="settings" />对话模型</h2>
+    <p class="dim">用于所有任务的视频问答。更换模型会保留已有对话。</p>
     <ErrorAlert Message="@Error" />
     <NoticeAlert Message="@Notice" />
     <div class="pref-grid">
-        <div>
-            <label for="conversation-model">问答使用的模型</label>
-            <select id="conversation-model" class="form-select" @bind="selected" disabled="@(Busy || !loaded)">
-                <option value="">使用各任务的分析模型（默认）</option>
-                @foreach (var model in Models) { <option value="@model.Id">@model.ModelId</option> }
-            </select>
-            <p class="hint">未声明流式能力的模型将在回复完成后显示全文。</p>
-        </div>
-        <div style="display:flex; gap:0.55rem;">
-            <button class="btn btn-ghost" disabled="@Busy" @onclick="Reload">重新加载</button>
-            <button class="btn btn-primary" disabled="@(Busy || !loaded)" @onclick="Save">保存对话模型</button>
-        </div>
+        <select aria-label="问答使用的模型" id="conversation-model" class="form-select" @bind="selected" @bind:after="Changed" disabled="@(Busy || !loaded)">
+            <option value="">使用各任务的分析模型（默认）</option>
+            @foreach (var model in Models)
+            {
+                <option value="@model.Id">@Providers.FirstOrDefault(p => p.Id == model.ProviderId)?.Name · @model.ModelId</option>
+            }
+        </select>
+        <button class="btn btn-ghost" disabled="@Busy" @onclick="Reload">重新加载</button>
+        <button class="btn btn-primary" disabled="@(Busy || !loaded || selected == saved)" @onclick="Save">保存对话模型</button>
     </div>
+    @if (Models.Any(m => m.Id.ToString() == selected && !m.SupportsStreaming))
+    {
+        <p class="hint">这个模型会在回复完成后一次显示全文。</p>
+    }
 </section>
 @code {
-    private List<ModelDto> Models = [];
-    private string selected = "";
+    [Parameter] public List<ModelDto> Models { get; set; } = [];
+    [Parameter] public List<ProviderDto> Providers { get; set; } = [];
+    private string selected = "", saved = "";
     private bool loaded;
+
     protected override Task OnInitializedAsync() => Reload();
-    private Task Reload() => Run(async () => { Models = await Api.Get<List<ModelDto>>("api/models"); selected = (await Api.Get<ConversationSettingsDto>("api/settings/conversation")).ModelConfigId?.ToString() ?? ""; loaded = true; });
-    private Task Save() => Run(async () => {
+
+    protected override void OnParametersSet()
+    {
+        if (loaded && Models.All(m => m.Id.ToString() != selected)) selected = "";
+        if (loaded && Models.All(m => m.Id.ToString() != saved)) saved = "";
+    }
+
+    private void Changed() => Notice = null;
+    private Task Reload() => Run(async () =>
+    {
+        saved = selected = (await Api.Get<ConversationSettingsDto>("api/settings/conversation")).ModelConfigId?.ToString() ?? "";
+        loaded = true;
+    });
+    private Task Save() => Run(async () =>
+    {
         await Api.Send(HttpMethod.Put, "api/settings/conversation", new ConversationSettingsDto(Guid.TryParse(selected, out var id) ? id : null));
+        saved = selected;
         Notice = "对话模型已保存。";
     });
 }

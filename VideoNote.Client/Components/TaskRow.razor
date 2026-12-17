@@ -1,0 +1,34 @@
+@using VideoNote.Shared.Contracts
+
+<div class="item task-row">
+    <span class="tile"><Icon Name="video" /></span>
+    <div class="item-main">
+        <a class="item-title" href="@($"tasks/{Value.Id}")">@Value.OriginalFileName</a>
+        <div class="item-meta">
+            <span>@Ui.ModeName(Value.Mode)</span>
+            <span>@Ui.Time(Value.CreatedAtUtc)</span>
+            @if (Value.StartedAtUtc.HasValue) { <span>耗时 @Ui.Elapsed(Value)</span> }
+        </div>
+        @if (Ui.IsActive(Value.Status))
+        {
+            <div class="item-meta">@Value.StageDescription @Value.ProgressPercent%</div>
+            <progress max="100" value="@Value.ProgressPercent" aria-label="分析进度"></progress>
+        }
+    </div>
+    <span class="@Ui.StatusClass(Value.Status)"><span class="dot"></span>@Ui.StatusName(Value.Status)</span>
+    @if (Delete.HasDelegate && !Ui.IsRunning(Value.Status))
+    {
+        <button class="icon-btn danger" title="删除任务及物料" aria-label="删除任务及物料"
+                disabled="@Busy" @onclick="() => Delete.InvokeAsync(Value)"><Icon Name="trash" /></button>
+    }
+    else
+    {
+        <Icon Name="right" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TaskDto Value { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<TaskDto> Delete { get; set; }
+}

@@ -1,44 +1,33 @@
 @inherits LayoutComponentBase
-@implements IDisposable
-@inject NavigationManager Nav
+@inject IJSRuntime JS
 
-<div class="shell @(_navOpen ? "nav-open" : "")">
+<div class="shell">
     <aside class="sidebar">
+        <a class="brand" href=""><img src="mark.svg" alt="" width="34" height="34" />VideoNote</a>
         <NavMenu />
+        <div class="theme-picker" role="group" aria-label="外观主题">
+            <button type="button" class="light" aria-pressed="@((!dark).ToString().ToLowerInvariant())" @onclick="Light"><Icon Name="sun" />浅色</button>
+            <button type="button" class="dark" aria-pressed="@dark.ToString().ToLowerInvariant()" @onclick="Dark"><Icon Name="moon" />深色</button>
+        </div>
     </aside>
-    <div class="scrim" @onclick="CloseNav"></div>
-    <div class="main">
-        <header class="topbar">
-            <button type="button" class="icon-btn" aria-label="切换导航菜单" @onclick="ToggleNav">
-                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-            </button>
-            <span class="brand-name" style="font-size:0.9rem;">VideoNote</span>
-        </header>
-        <main class="content">
-            @Body
-        </main>
-    </div>
+    <main class="content">@Body</main>
 </div>
-
 <div id="blazor-error-ui" data-nosnippet>
-    发生未处理的错误。
-    <a href="." class="reload">重新加载</a>
-    <span class="dismiss">✕</span>
+    页面运行出错，请重新加载。
+    <a href="" class="reload">重新加载</a>
+    <button class="dismiss" aria-label="关闭">×</button>
 </div>
 
 @code {
-    private bool _navOpen;
+    private bool dark;
+    protected override async Task OnInitializedAsync() =>
+        dark = await JS.InvokeAsync<string>("videoNote.currentTheme") == "dark";
 
-    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
-
-    private void OnLocationChanged(object? sender, EventArgs e)
+    private Task Light() => SetTheme(false);
+    private Task Dark() => SetTheme(true);
+    private async Task SetTheme(bool useDark)
     {
-        _navOpen = false;
-        InvokeAsync(StateHasChanged);
+        dark = useDark;
+        await JS.InvokeVoidAsync("videoNote.theme", dark ? "dark" : "light");
     }
-
-    private void ToggleNav() => _navOpen = !_navOpen;
-    private void CloseNav() => _navOpen = false;
-
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
 }

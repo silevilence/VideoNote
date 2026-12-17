@@ -11,20 +11,10 @@
 <AnalysisWatch Refresh="() => Refresh(Load)" />
 
 <div class="page-head">
-    <div class="titles">
-        <span class="eyebrow">SCREENING LOG</span>
-        <h1>任务列表</h1>
-        <p class="page-sub">所有已创建的解读任务。状态与进度实时更新，点击文件名查看详情。</p>
-    </div>
+    <h1>任务列表</h1>
     <div class="head-actions">
-        <button type="button" class="btn btn-ghost" disabled="@Busy" @onclick="() => Run(Load)">
-            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            刷新
-        </button>
-        <NavLink class="btn btn-primary" href="tasks/new">
-            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            新建任务
-        </NavLink>
+        <button class="icon-btn" aria-label="刷新" title="刷新" disabled="@Busy" @onclick="() => Run(Load)"><Icon Name="refresh" /></button>
+        <a class="btn btn-primary" href="tasks/new"><Icon Name="plus" />新建任务</a>
     </div>
 </div>
 
@@ -32,68 +22,60 @@
 <ErrorAlert Message="@RefreshError" />
 <NoticeAlert Message="@Notice" />
 
-<div class="filter-bar" role="group" aria-label="按状态筛选">
-    @foreach (var (key, name, match) in Filters)
-    {
-        <button type="button" class="filter-chip @(_filter == key ? "is-active" : "")" disabled="@Busy" @onclick="() => SetFilter(key)">
-            @name<span class="n">@_tasks.Count(match)</span>
-        </button>
-    }
-</div>
-
-@if (Busy && _tasks.Count == 0)
-{
-    <LoadingCards Count="3" />
-}
-else if (!visibleTasks.Any())
-{
-    <div class="empty">
-        <div class="empty-ico">
-            <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>
+<section class="panel task-library">
+    <div class="toolbar">
+        <div class="filter-bar" role="group" aria-label="按状态筛选">
+            @foreach (var (key, name, match) in Filters)
+            {
+                <button class="filter-chip" aria-pressed="@((_filter == key).ToString().ToLowerInvariant())" @onclick="() => SetFilter(key)">
+                    @name<span class="n">@Matching.Count(match)</span>
+                </button>
+            }
         </div>
-        <div class="empty-title">暂无任务。</div>
-        <p class="empty-desc">上传一段视频创建第一个解读任务，或切换上方筛选条件。</p>
-        <NavLink class="btn btn-primary" href="tasks/new">新建任务</NavLink>
+        <label class="search"><Icon Name="search" />
+            <input type="search" aria-label="搜索文件名" placeholder="搜索文件名" @bind="query" @bind:event="oninput" />
+        </label>
     </div>
-}
-else
-{
-    <div class="card-list">
+    @if (Busy && _tasks.Count == 0)
+    {
+        <LoadingCards />
+    }
+    else if (_tasks.Count == 0 && (RefreshError ?? Error) is null)
+    {
+        <div class="empty">
+            <div class="empty-ico"><Icon Name="video" /></div>
+            <h2>暂无任务</h2>
+            <p>新建解读任务后，进度和报告会出现在这里。</p>
+            <a href="tasks/new">创建第一个任务</a>
+        </div>
+    }
+    else if (_tasks.Count > 0 && !visibleTasks.Any())
+    {
+        <div class="empty">
+            <div class="empty-ico"><Icon Name="search" /></div>
+            <h2>没有符合条件的任务</h2>
+            <button class="btn btn-ghost" @onclick="Reset">清除筛选</button>
+        </div>
+    }
+    else
+    {
         @foreach (var task in visibleTasks)
         {
-            <div class="item" @key="task.Id">
-                <span class="@Ui.StatusClass(task.Status)"><span class="dot"></span>@Ui.StatusName(task.Status)</span>
-                <div class="item-main">
-                    <NavLink class="item-title" href="@($"tasks/{task.Id}")">@task.OriginalFileName</NavLink>
-                    <div class="item-meta">
-                        <span class="@Ui.ModeClass(task.Mode)">@Ui.ModeName(task.Mode)</span>
-                        @if (!string.IsNullOrEmpty(task.StageDescription))
-                        {
-                            <span class="desc">@task.StageDescription · @task.ProgressPercent%</span>
-                        }
-                    </div>
-                    @if (Ui.IsActive(task.Status) && (task.ProgressPercent > 0 || !string.IsNullOrEmpty(task.StageDescription)))
-                    {
-                        <div class="item-progress" aria-hidden="true">
-                            <div class="item-progress-fill" style="width:@task.ProgressPercent%"></div>
-                        </div>
-                    }
-                </div>
-                <span class="tc nowrap" style="text-align:right;">耗时 @Ui.Elapsed(task)<br />@Ui.Time(task.CreatedAtUtc)</span>
-                <div class="item-actions">
-                    <button type="button" class="icon-btn danger" title="删除任务及物料" aria-label="删除任务及物料"
-                            disabled="@Busy" @onclick="() => Delete(task)">
-                        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>
-                    </button>
-                </div>
-            </div>
+            <TaskRow Value="task" Busy="Busy" Delete="Delete" @key="task.Id" />
         }
-    </div>
-}
+    }
+</section>
 
 @code {
     private List<TaskDto> _tasks = [];
-    private string _filter = "all";
+    [SupplyParameterFromQuery(Name = "status")] private string? Filter { get; set; }
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    private string query = "";
+    private string _filter => Filters.Any(f => f.Key == Filter) ? Filter! : "all";
+    private IEnumerable<TaskDto> Matching => _tasks.Where(t =>
+        t.OriginalFileName.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void Reset() { query = ""; SetFilter("all"); }
 
     private (string Key, string Name, Func<TaskDto, bool> Match)[] Filters =>
     [
@@ -104,13 +86,13 @@ else
         ("canceled", "已取消", t => t.Status == AnalysisTaskStatus.Canceled)
     ];
 
-    private IEnumerable<TaskDto> visibleTasks => _tasks.Where(Filters.First(f => f.Key == _filter).Match);
+    private IEnumerable<TaskDto> visibleTasks => Matching.Where(Filters.First(f => f.Key == _filter).Match);
 
     protected override Task OnInitializedAsync() => Refresh(Load);
 
     private void SetFilter(string key)
     {
-        _filter = key;
+        Navigation.NavigateTo(key == "all" ? "tasks" : $"tasks?status={key}", replace: true);
         Notice = null;
     }
 

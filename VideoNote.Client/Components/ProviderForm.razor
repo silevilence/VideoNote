@@ -3,11 +3,11 @@
 <EditForm Model="Value" OnValidSubmit="Save" FormName="provider">
     <DataAnnotationsValidator />
     <ValidationSummary />
-    <fieldset disabled="@Busy" style="border:none;padding:0;margin:0;">
+    <fieldset disabled="@Busy">
         <div class="grid cols-2">
             <div class="field">
                 <label for="provider-name">名称</label>
-                <InputText id="provider-name" class="form-control" @bind-Value="Value.Name" placeholder="例如 DeepSeek" />
+                <InputText id="provider-name" maxlength="200" class="form-control" @bind-Value="Value.Name" placeholder="例如 DeepSeek" />
             </div>
             <div class="field">
                 <label for="provider-protocol">协议</label>
@@ -19,26 +19,41 @@
         </div>
         <div class="field">
             <label for="provider-url">Base URL</label>
-            <InputText id="provider-url" class="form-control" @bind-Value="Value.BaseUrl" placeholder="https://api.deepseek.com" />
+            <InputText id="provider-url" maxlength="2048" class="form-control" @bind-Value="Value.BaseUrl" placeholder="https://api.deepseek.com" />
         </div>
-        <div class="grid cols-2">
+        <div class="field">
+            <label for="key-source">密钥来源</label>
+            <select id="key-source" class="form-select" @bind="source" @bind:after="ChangeSource">
+                @if (Editing) { <option value="keep">保留当前设置</option> }
+                <option value="env">服务端环境变量</option>
+                <option value="key">输入 API Key</option>
+                @if (Editing) { <option value="clear">清除现有密钥或引用</option> }
+                else { <option value="none">暂不设置</option> }
+            </select>
+        </div>
+        @if (source == "key")
+        {
             <div class="field">
                 <label for="provider-key">新 API Key</label>
-                <InputText id="provider-key" type="password" autocomplete="new-password" class="form-control" @bind-Value="Value.ApiKey" placeholder="编辑时留空表示保留当前密钥" />
-                <p class="hint">与环境变量名称二选一；密钥加密存储，接口不回显。</p>
+                <InputText id="provider-key" type="password" maxlength="1024" required autocomplete="new-password" class="form-control" @bind-Value="Value.ApiKey" />
+                <p class="hint">密钥加密保存，之后不会显示明文。</p>
             </div>
+        }
+        else if (source == "env")
+        {
             <div class="field">
                 <label for="provider-env">密钥环境变量名称</label>
-                <InputText id="provider-env" class="form-control" @bind-Value="Value.ApiKeyEnvironmentVariable" placeholder="例如 DEEPSEEK_API_KEY" />
-                <p class="hint">只保存名称，调用模型时从服务端环境读取。留空且不填新 Key 表示保留当前密钥来源。</p>
+                <InputText id="provider-env" required maxlength="200" class="form-control" @bind-Value="Value.ApiKeyEnvironmentVariable" placeholder="例如 DEEPSEEK_API_KEY" />
+                <p class="hint">只填写名称。请在启动服务的环境中设置对应的密钥。</p>
             </div>
-        </div>
-        <div class="field">
-            <label class="check"><InputCheckbox @bind-Value="Value.ClearApiKey" /> 清除已存密钥或环境变量引用（需先清空上面两项）</label>
-        </div>
+        }
+        else if (source == "clear")
+        {
+            <p class="notice">保存后将移除密钥或环境变量引用，使用它的任务可能失败。</p>
+        }
         <div class="field">
             <label for="provider-transcription">转写模型（可选）</label>
-            <InputText id="provider-transcription" class="form-control" @bind-Value="Value.TranscriptionModel" placeholder="用于无字幕视频的语音转写" />
+            <InputText id="provider-transcription" maxlength="200" class="form-control" @bind-Value="Value.TranscriptionModel" placeholder="用于无字幕视频的语音转写" />
         </div>
         <div class="head-actions">
             <button class="btn btn-primary" type="submit">保存提供商</button>
@@ -48,6 +63,20 @@
 </EditForm>
 @code {
     [Parameter, EditorRequired] public ProviderInput Value { get; set; } = new();
+    [Parameter] public bool Editing { get; set; }
+    private string source = "none";
+    private string? originalEnv;
+    protected override void OnInitialized()
+    {
+        originalEnv = Value.ApiKeyEnvironmentVariable;
+        source = originalEnv is not null ? "env" : Editing ? "keep" : "none";
+    }
+    private void ChangeSource()
+    {
+        Value.ApiKey = null;
+        Value.ApiKeyEnvironmentVariable = source == "env" ? originalEnv : null;
+        Value.ClearApiKey = source == "clear";
+    }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback Save { get; set; }
     [Parameter] public EventCallback Cancel { get; set; }

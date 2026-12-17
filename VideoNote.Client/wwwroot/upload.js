@@ -52,7 +52,7 @@ export function attachDropzone(zone, input, receiver) {
     zone.addEventListener("drop", e => {
         e.preventDefault();
         zone.classList.remove("is-over");
-        if (e.dataTransfer?.files?.length) {
+        if (!input.disabled && e.dataTransfer?.files?.length) {
             input.files = e.dataTransfer.files;
             receiver?.invokeMethodAsync("FilePicked").catch(() => {});
         }

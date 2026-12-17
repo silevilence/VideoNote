@@ -5,11 +5,11 @@ namespace VideoNote.Shared.Contracts;
 
 public sealed class ProviderInput : IValidatableObject
 {
-    [Required, StringLength(200)] public string Name { get; set; } = "";
+    [Required(ErrorMessage = "请填写名称。"), StringLength(200)] public string Name { get; set; } = "";
     [Required] public string Protocol { get; set; } = ProviderProtocolNames.OpenAiCompatible;
-    [Required, StringLength(2048)] public string BaseUrl { get; set; } = "";
+    [Required(ErrorMessage = "请填写服务地址。"), StringLength(2048)] public string BaseUrl { get; set; } = "";
     [StringLength(1024)] public string? ApiKey { get; set; }
-    [RegularExpression(@"^[A-Za-z_][A-Za-z0-9_]*$"), StringLength(200)]
+    [RegularExpression(@"^[A-Za-z_][A-Za-z0-9_]*$", ErrorMessage = "环境变量名称只能使用英文字母、数字和下划线，且不能以数字开头。"), StringLength(200)]
     public string? ApiKeyEnvironmentVariable { get; set; }
     public bool ClearApiKey { get; set; }
     [StringLength(200)] public string? TranscriptionModel { get; set; }
@@ -44,8 +44,8 @@ public sealed record ProviderDto(Guid Id, string Name, string Protocol, string B
 public sealed class ModelInput
 {
     public Guid ProviderId { get; set; }
-    [Required, StringLength(200)] public string ModelId { get; set; } = "";
-    [Range(1, int.MaxValue)] public int ContextWindow { get; set; } = 128000;
+    [Required(ErrorMessage = "请填写模型 ID。"), StringLength(200)] public string ModelId { get; set; } = "";
+    [Range(1, int.MaxValue, ErrorMessage = "上下文窗口必须为正整数。")] public int ContextWindow { get; set; } = 128000;
     public bool SupportsReasoning { get; set; }
     public bool SupportsToolCalling { get; set; }
     public bool SupportsStreaming { get; set; }
@@ -80,4 +80,3 @@ public sealed class ModelDto
     public bool SupportsAudio { get; set; }
     public bool SupportsVideo { get; set; }
 }
-

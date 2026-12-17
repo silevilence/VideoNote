@@ -3,14 +3,14 @@
 <EditForm Model="Value" OnValidSubmit="Save" FormName="prompt">
     <DataAnnotationsValidator />
     <ValidationSummary />
-    <fieldset disabled="@Busy" style="border:none;padding:0;margin:0;">
+    <fieldset disabled="@Busy">
         <div class="field">
             <label for="prompt-name">模板名称</label>
-            <InputText id="prompt-name" class="form-control" @bind-Value="Value.Name" placeholder="例如 播客重点整理" />
+            <InputText id="prompt-name" maxlength="200" class="form-control" @bind-Value="Value.Name" placeholder="例如 播客重点整理" />
         </div>
         <div class="field">
             <label for="prompt-content">模板内容</label>
-            <InputTextArea id="prompt-content" rows="9" class="form-control" @bind-Value="Value.Content" placeholder="描述希望 AI 关注的重点与输出结构…" />
+            <InputTextArea id="prompt-content" maxlength="100000" rows="9" class="form-control" @bind-Value="Value.Content" placeholder="描述希望 AI 关注的重点与输出结构…" />
         </div>
         <div class="head-actions">
             <button type="submit" class="btn btn-primary">保存模板</button>

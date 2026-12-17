@@ -39,6 +39,14 @@ public static class Ui
     public static bool IsRunning(AnalysisTaskStatus status) =>
         status is AnalysisTaskStatus.Preprocessing or AnalysisTaskStatus.Understanding or AnalysisTaskStatus.Combining;
 
+    public static string PromptIcon(string name) => name switch
+    {
+        "关键词" => "tag",
+        "大纲提取" => "list",
+        "重点提取" => "star",
+        _ => "docs"
+    };
+
     public static string ModeName(AnalysisMode mode) => mode switch
     {
         AnalysisMode.DirectVideo => "直接理解",
@@ -58,11 +66,11 @@ public static class Ui
         mode switch
         {
             AnalysisMode.DirectVideo =>
-                ("直接理解", "整段视频交给多模态模型通读，保留完整时空信息，适合短片与关键镜头。", "视频"),
+                ("直接理解", "用 Gemini 分析视频片段，保留动作和声音。", "视频"),
             AnalysisMode.SampledFrames =>
-                ("抽帧理解", "按帧率抽帧并提取音频，画面逐组理解后汇总，通用性最好。", "图像"),
+                ("抽帧理解", "定时截取画面，结合音轨分析演示和课程。", "图像"),
             _ =>
-                ("字幕理解", "以内嵌字幕或转写文本为准，速度最快，token 消耗最低。", "文本")
+                ("字幕理解", "根据字幕或语音转写整理访谈和会议。", "文本")
         };
 
     public static bool ModelMatches(ModelDto model, AnalysisMode mode) => ModelCapabilityRules.Matches(mode, model.SupportsImage, model.SupportsVideo);

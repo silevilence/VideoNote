@@ -1,6 +1,6 @@
 # 版本 Tag 自动发布
 
-2026-09-17 已确认：历史 `V0.1.0` 构建与推送虽成功，其 `0.1.0` 镜像遗漏 `blazor.web.js`，导致首页空白；该问题已随 `V0.1.1` 修复发布，`latest` 现指向修复后的摘要，验收见下文。下文历史构建成功记录不代表 `0.1.0` 旧镜像的页面可用性通过，详情见 [Docker 故障排查](docker.md#首页空白与启动脚本-404)。
+2026-09-17 已确认：历史 `V0.1.0` 构建与推送虽成功，其 `0.1.0` 镜像遗漏 `blazor.web.js`，导致首页空白；该问题已随 `V0.1.1` 修复发布，当次发布已将 `latest` 更新为修复后的摘要，验收见下文。下文历史构建成功记录不代表 `0.1.0` 旧镜像的页面可用性通过，详情见 [Docker 故障排查](docker.md#首页空白与启动脚本-404)。
 
 `.github/workflows/release.yml` 自动发布只监听三段数字版本 tag，例如 `V0.1.0`、`v0.1.0`、`V12.34.56`。普通分支推送、其他 tag 与预发布后缀不触发。大小写前缀等价，同一版本只推送一种写法。另提供手动入口，将已发布版本的镜像复制为 `latest`，不执行构建或创建 Release。
 
@@ -34,7 +34,7 @@ gh run list --workflow release.yml
 gh release view V0.1.0
 ```
 
-在 [Actions](https://github.com/silevilence/VideoNote/actions/workflows/release.yml) 等待流程完成，再按 [Docker 部署](docker.md) 拉取对应版本。Compose 默认使用 `latest`，它指向最近一次成功发布或手动指定的正式版本；补发旧版本也会更新此别名。需要固定版本时设置 `VIDEONOTE_VERSION=0.1.1`（`0.1.0` 缺少 Blazor 启动脚本，不要固定到它）。
+在 [Actions](https://github.com/silevilence/VideoNote/actions/workflows/release.yml) 等待流程完成，再按 [Docker 部署](docker.md) 拉取对应版本。Compose 默认使用 `latest`，它指向最近一次成功发布或手动指定的正式版本；补发旧版本也会更新此别名。需要固定版本时设置 `VIDEONOTE_VERSION=0.2.0`（`0.1.0` 缺少 Blazor 启动脚本，不要固定到它）。
 
 补充或修复 `latest` 时，运行以下命令（`version` 必须是已存在的三段数字镜像版本，不带 `v`）：
 

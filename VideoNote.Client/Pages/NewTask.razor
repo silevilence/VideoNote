@@ -12,188 +12,161 @@
 <PageTitle>新建任务 · VideoNote</PageTitle>
 
 <div class="page-head">
-    <div class="titles">
-        <span class="eyebrow">NEW SCREENING</span>
-        <h1>新建解读任务</h1>
-        <p class="page-sub">按左侧三步完成任务配置，右侧场记单实时汇总与校验；提交后可在详情页查看实时进度并取消分析。</p>
-    </div>
-    <div class="head-actions">
-        <NavLink class="btn btn-ghost" href="tasks">任务列表</NavLink>
-    </div>
+    <h1>新建解读任务</h1>
+    <a class="btn btn-ghost" href="tasks">返回列表</a>
 </div>
 
 <ErrorAlert Message="@Error" />
-<ErrorAlert Message="@uploadError" />
 <NoticeAlert Message="@Notice" />
-@if (Busy) { <p class="loading-line" role="status"><span class="spinner"></span>正在加载模型、模板和上传限制…</p> }
+@if (Busy) { <p class="loading-line" role="status"><span class="spinner"></span>正在加载配置…</p> }
 @if (Error is not null) { <button class="btn btn-ghost" disabled="@Busy" @onclick="() => Run(Load)">重新加载创建配置</button> }
 
 <div class="newtask-grid">
-    <div class="steps">
-        <section class="step @StepClass(0)">
-            <span class="step-no" aria-hidden="true">@(StepDone(0) ? "✓" : "1")</span>
-            <div class="panel step-body">
-                <h2 class="panel-title">
-                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
-                    选择视频
-                </h2>
-                <p class="step-caption">支持拖放；视频保存在服务端本地，不会占用浏览器内存。</p>
+    <div class="steps panel">
+        <section>
+            <h2 class="panel-title"><span class="step-no">1</span>选择视频</h2>
+            <div class="file-field">
+                <input id="video-file" type="file" aria-label="选择视频文件" disabled="@(Busy || uploading)"
+                       accept="@string.Join(",", limits?.AllowedExtensions ?? [])" @ref="fileInput" />
                 @if (selected is null)
                 {
                     <label class="dropzone" for="video-file" @ref="dropzone">
-                        <span class="dz-ico">
-                            <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
-                        </span>
-                        <span class="dz-title">拖放视频到此处，或点击选择文件</span>
+                        <Icon Name="upload" />
+                        <span>拖放视频到这里，或<strong>选择文件</strong></span>
                         @if (limits is not null)
                         {
-                            <span class="dz-desc">支持 <span class="mono">@string.Join(" / ", limits.AllowedExtensions)</span>，单文件上限 <span class="mono">@Ui.Size(limits.MaxBytes)</span></span>
+                            <span class="hint">@string.Join(" / ", limits.AllowedExtensions) · 最大 @Ui.Size(limits.MaxBytes)</span>
                         }
                     </label>
                 }
                 else
                 {
                     <div class="file-card">
-                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                        <div class="grow">
-                            <div class="file-name">@selected.Name</div>
-                            <div class="file-size">@Ui.Size(selected.Size)</div>
-                        </div>
-                        <button type="button" class="icon-btn danger" title="移除所选文件" aria-label="移除所选文件" disabled="@(Busy || uploading)" @onclick="ClearFile">
-                            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                        </button>
+                        <Icon Name="video" />
+                        <label for="video-file" class="grow" title="@selected.Name">
+                            <span class="filename">@selected.Name</span>
+                            <span class="dim">@Ui.Size(selected.Size)</span>
+                        </label>
+                        <label for="video-file" class="link">更换</label>
+                        <button class="icon-btn danger" title="移除所选文件" aria-label="移除所选文件" disabled="@(Busy || uploading)" @onclick="ClearFile"><Icon Name="close" /></button>
                     </div>
+                    <ErrorAlert Message="@FileProblem" />
                 }
-                <input id="video-file" type="file" accept="@string.Join(",", limits?.AllowedExtensions ?? [])" @ref="fileInput" hidden />
+                <ErrorAlert Message="@fileError" />
             </div>
         </section>
 
-        <section class="step @StepClass(1)">
-            <span class="step-no" aria-hidden="true">@(StepDone(1) ? "✓" : "2")</span>
-            <div class="panel step-body">
-                <h2 class="panel-title">
-                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 7h5M17 17h5"/></svg>
-                    理解模式
-                </h2>
-                <div class="seg-grid" role="radiogroup" aria-label="理解模式">
-                    @foreach (var mode in (AnalysisMode[])typeof(AnalysisMode).GetEnumValues())
-                    {
-                        var info = Ui.ModeInfo(mode);
-                        <button type="button" class="seg-card @(this.mode == mode ? "is-active" : "")" role="radio"
-                                aria-checked="@(this.mode == mode)" disabled="@(Busy || uploading)" @onclick="() => SetMode(mode)">
-                            <span class="seg-head">@info.Title</span>
-                            <span class="seg-desc">@info.Description</span>
-                            <span class="seg-need"><span class="chip chip-plain">需@(info.Need)能力模型</span></span>
-                        </button>
-                    }
-                </div>
-            </div>
-        </section>
-
-        <section class="step @StepClass(2)">
-            <span class="step-no" aria-hidden="true">@(StepDone(2) ? "✓" : "3")</span>
-            <div class="panel step-body">
-                <h2 class="panel-title">
-                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-                    模型与提示词
-                </h2>
-                <div class="field">
-                    <label for="task-model">分析模型</label>
-                    @if (models.Count == 0)
-                    {
-                        <p class="hint">还没有可用模型。<a href="settings">先去模型设置添加提供商与模型</a>，再回来创建任务。</p>
-                    }
-                    else
-                    {
-                        var info = Ui.ModeInfo(mode);
-                        <select id="task-model" class="form-select" disabled="@(Busy || uploading)" @bind="modelId">
-                            <option value="">请选择模型</option>
-                            @foreach (var m in visibleModels)
-                            {
-                                <option value="@m.Id">@ModelLabel(m)</option>
-                            }
-                        </select>
-                        <p class="hint">
-                            按「@info.Title」模式已过滤出具备<b>@info.Need</b>能力的模型。
-                            <label class="check" style="margin-top:0.35rem;"><InputCheckbox class="check-input" @bind-Value="showAllModels" @bind-Value:after="OnShowAllChanged" /> 显示全部模型（手动覆盖）</label>
-                        </p>
-                        @if (SelectedModel is { } chosen && !Ui.ModelMatches(chosen, mode))
-                        {
-                            <p class="notice" role="status" data-testid="capability-warning">已手动覆盖：所选模型未声明@(Ui.ModeInfo(mode).Need)能力，仍会按当前模式尝试分析，服务不支持时任务会失败。</p>
-                        }
-                        @if (mode == AnalysisMode.SampledFrames && SelectedModel is { } audioModel)
-                        {
-                            <p class="hint">@(audioModel.SupportsAudio ? "该模型具有音频能力：音轨将直接交给模型理解。" : "该模型未声明音频能力：音轨将通过已配置的转写服务转换为文本。")</p>
-                        }
-                        @if (!showAllModels && !visibleModels.Any())
-                        {
-                            <p class="hint">当前模式没有匹配模型；可添加模型或勾选“显示全部模型”主动覆盖。</p>
-                        }
-                    }
-                </div>
-                <div class="field" style="margin-bottom:0;">
-                    <div style="display:flex; align-items:baseline; justify-content:space-between; gap:0.8rem;">
-                        <label for="task-prompt" style="margin-bottom:0;">提示词模板</label>
-                    </div>
-                    <select id="task-prompt" class="form-select" disabled="@(Busy || uploading)" @bind="promptId" @bind:after="SelectPrompt" style="margin-top:0.4rem;">
-                        <option value="">不使用模板</option>
-                        @foreach (var p in prompts)
-                        {
-                            <option value="@p.Id">@p.Name@(p.IsBuiltIn ? "（内置）" : "")</option>
-                        }
-                    </select>
-                    <div style="display:flex; align-items:baseline; justify-content:space-between; gap:0.8rem; margin-top:0.7rem;">
-                        <label for="task-prompt-content" style="margin-bottom:0;">本次任务提示词</label>
-                        <span class="mono small dim">@promptContent.Length / 16000</span>
-                    </div>
-                    <textarea id="task-prompt-content" class="form-control" rows="8" maxlength="16000"
-                              disabled="@(Busy || uploading)" @bind="promptContent" @bind:event="oninput" style="margin-top:0.4rem;"></textarea>
-                    <p class="hint">可直接编辑，仅保存到本次任务，不修改模板；留空使用默认报告要求。</p>
-                </div>
-            </div>
-        </section>
-    </div>
-
-    <aside class="order-rail" aria-label="任务单">
-        <div class="order-card">
-            <span class="eyebrow">CALL SHEET</span>
-            <h2 class="order-title">场记单</h2>
-            <div class="order-kv">
-                <div><span class="k">视频</span><span class="v @(selected is null ? "is-empty" : "")">@(selected?.Name ?? "未选择")</span></div>
-                <div><span class="k">模式</span><span class="v">@Ui.ModeName(mode)</span></div>
-                <div><span class="k">模型</span><span class="v @(SelectedModel is null ? "is-empty" : "")">@(SelectedModel is { } picked ? picked.ModelId : "待选择")</span></div>
-                <div><span class="k">提示词</span><span class="v">@(SelectedPrompt?.Name ?? "不使用")</span></div>
-            </div>
-            <div class="check-list">
-                @foreach (var check in Checks)
+        <section>
+            <h2 class="panel-title"><span class="step-no">2</span>理解模式</h2>
+            <div class="seg-grid" role="radiogroup" aria-label="理解模式">
+                @foreach (var option in Enum.GetValues<AnalysisMode>())
                 {
-                    <div class="ck @check.State">
-                        <span class="ck-ico">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-                        </span>
-                        <span>@check.Text @if (check.Reason is { } reason) { <span class="ck-reason">· @reason</span> }</span>
-                    </div>
+                    var info = Ui.ModeInfo(option);
+                    <label class="seg-card">
+                        <input type="radio" name="mode" checked="@(mode == option)" disabled="@(Busy || uploading)" @onchange="() => SetMode(option)" />
+                        <strong>@info.Title</strong>
+                        <span>@info.Description</span>
+                        <small>需要@(info.Need)能力</small>
+                    </label>
                 }
             </div>
-            @if (uploading)
+        </section>
+
+        <section>
+            <h2 class="panel-title"><span class="step-no">3</span>模型与提示词</h2>
+            <div class="field">
+                <div class="line">
+                    <label for="task-model">分析模型</label>
+                    @if (models.Count > 0)
+                    {
+                        <label class="check small"><input type="checkbox" disabled="@uploading" @bind="showAllModels" @bind:after="OnShowAllChanged" />显示全部模型（手动覆盖）</label>
+                    }
+                </div>
+                <select id="task-model" class="form-select" disabled="@(Busy || uploading || models.Count == 0)" @bind="modelId" @bind:after="ClearError">
+                    <option value="">请选择模型</option>
+                    @foreach (var m in visibleModels)
+                    {
+                        <option value="@m.Id">@ModelLabel(m)</option>
+                    }
+                </select>
+                <ErrorAlert Message="@modelError" />
+                @if (!Busy && Error is null && !visibleModels.Any())
+                {
+                    <p class="notice">当前模式没有匹配模型。可在<a href="settings" target="_blank" rel="noopener">模型设置（新窗口）</a>添加后
+                        <button class="link" @onclick="() => Run(LoadModels)" disabled="@uploading">刷新模型</button>，或切换理解模式。</p>
+                }
+                @if (SelectedModel is { } chosen && !Ui.ModelMatches(chosen, mode))
+                {
+                    <p class="notice" role="status" data-testid="capability-warning">所选模型未声明@(Ui.ModeInfo(mode).Need)能力，继续分析可能失败。</p>
+                }
+                else if (mode == AnalysisMode.SampledFrames && SelectedModel is { } audioModel)
+                {
+                    <p class="hint">@(audioModel.SupportsAudio ? "音轨将直接交给模型理解。" : "视频有音轨时，还需要配置转写服务。")</p>
+                }
+            </div>
+            <div class="field">
+                <label for="task-prompt">提示词模板</label>
+                <select id="task-prompt" class="form-select" disabled="@(Busy || uploading)" @bind="promptId" @bind:after="SelectPrompt">
+                    <option value="">不使用模板</option>
+                    @foreach (var prompt in prompts)
+                    {
+                        <option value="@prompt.Id">@prompt.Name@(prompt.IsBuiltIn ? "（内置）" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="line">
+                <label for="task-prompt-content">本次任务提示词</label>
+                <span class="small dim">@promptContent.Length / 16000</span>
+            </div>
+            <textarea id="task-prompt-content" class="form-control" rows="5" maxlength="16000"
+                      placeholder="例如，按时间顺序列出关键结论和依据。留空使用默认要求。"
+                      disabled="@(Busy || uploading)" @bind="promptContent" @bind:event="oninput" @bind:after="ClearError"></textarea>
+            @if (promptContent.Length > 16000)
             {
-                <p class="small dim" role="status" style="margin-bottom:0.4rem;">@(progress < 100 ? $"上传中 {progress}%" : "上传完成，服务端正在保存…")</p>
-                <div class="progress" style="margin-bottom:0.9rem;"><div class="progress-fill is-busy" style="width:@(Math.Max(progress, 4))%"></div></div>
-                <button type="button" class="btn btn-danger" style="width:100%;" @onclick="CancelUpload">取消上传</button>
+                <p class="notice" role="alert">模板内容过长。请精简至 16000 字符以内，原模板会保留。</p>
             }
             else
             {
-                <button type="button" class="btn btn-primary" style="width:100%;" disabled="@(Busy || limits is null)" @onclick="Upload">
-                    <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                    上传并创建任务
-                </button>
-                <p class="hint" style="text-align:center;">提交后跳转任务详情，可随时取消分析。</p>
+                <p class="hint">修改只对本次任务生效，不会更改模板。</p>
             }
-        </div>
+        </section>
+    </div>
+    <aside class="panel order-card" aria-label="任务确认">
+        <h2 class="panel-title">任务确认</h2>
+        <dl>
+            <div>
+                <dt>视频</dt>
+                <dd>
+                    @if (selected is { Name.Length: > 32 } file)
+                    {
+                        <details><summary>完整文件名</summary>@file.Name</details>
+                    }
+                    else { @(selected?.Name ?? "待选择") }
+                </dd>
+            </div>
+            <div><dt>理解模式</dt><dd>@Ui.ModeName(mode)</dd></div>
+            <div><dt>分析模型</dt><dd>@(SelectedModel?.ModelId ?? "待选择")</dd></div>
+            <div><dt>提示词</dt><dd>@(string.IsNullOrWhiteSpace(promptContent) ? "默认要求" : promptContent == SelectedPrompt?.Content ? SelectedPrompt.Name : "自定义")</dd></div>
+        </dl>
+        <ErrorAlert Message="@uploadError" />
+        @if (uploading)
+        {
+            <p role="status">@(progress < 100 ? $"正在上传 {progress}%" : "上传完成，正在保存…")</p>
+            <progress max="100" value="@progress" aria-label="上传进度"></progress>
+            <button class="btn btn-danger" @onclick="CancelUpload">取消上传</button>
+        }
+        else
+        {
+            <button class="btn btn-primary" disabled="@(Busy || limits is null || Error is not null)" @onclick="Upload">
+                <Icon Name="upload" />上传并创建任务
+            </button>
+            <p class="hint">提交后在后台分析，可在详情页查看进度或取消。</p>
+        }
     </aside>
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "prompt")] private string? Template { get; set; }
     private List<ModelDto> models = [];
     private List<ProviderDto> providers = [];
     private List<PromptDto> prompts = [];
@@ -207,10 +180,14 @@
     private string? modelId;
     private string? promptId;
     private string promptContent = "";
-    private void SelectPrompt() => promptContent = SelectedPrompt?.Content ?? "";
+    private void SelectPrompt()
+    {
+        ClearError();
+        promptContent = SelectedPrompt?.Content ?? "";
+    }
     private bool showAllModels;
     private SelectedFile? selected;
-    private string? uploadError;
+    private string? uploadError, fileError, modelError;
     private bool uploading;
     private bool disposed;
     private int progress;
@@ -219,69 +196,15 @@
     private ModelDto? SelectedModel => models.FirstOrDefault(m => m.Id.ToString() == modelId);
     private PromptDto? SelectedPrompt => prompts.FirstOrDefault(p => p.Id.ToString() == promptId);
 
-    /// <summary>所选文件的大小问题；null 表示合法（或限制未加载，交由提交校验兜底）。</summary>
-    private string? SizeProblemFor(long size) => limits is null ? null
-        : size == 0 ? "文件为空"
-        : size > limits.MaxBytes ? "超过大小上限" : null;
-
-    private string? ExtProblemFor(string name) => limits is null ? null
-        : !limits.AllowedExtensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase) ? "扩展名不受支持" : null;
-
-    /// <summary>文件校验唯一来源：场记单清单、步骤完成态与提交校验共用。</summary>
-    private string? FileProblemFor(string name, long size) => SizeProblemFor(size) ?? ExtProblemFor(name);
-
     private string? FileProblem => selected is { } file ? FileProblemFor(file.Name, file.Size) : null;
 
-    private bool StepDone(int step) => step switch
-    {
-        0 => selected is not null && FileProblem is null,
-        1 => true,
-        _ => SelectedModel is not null
-    };
+    private string? FileProblemFor(string name, long size) => limits is null ? null
+        : size == 0 ? "文件为空，请更换视频。"
+        : size > limits.MaxBytes ? $"文件超过 {Ui.Size(limits.MaxBytes)}，请更换较小的视频。"
+        : !limits.AllowedExtensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase)
+            ? $"视频扩展名不受支持。请选择 {string.Join("、", limits.AllowedExtensions)} 文件。" : null;
 
-    private int CurrentStep => StepDone(0) ? (StepDone(2) ? -1 : 2) : 0;
-
-    /// <summary>已完成步骤标 is-done；仅第一个未完成步骤标 is-current，保证唯一引导焦点。</summary>
-    private string StepClass(int step)
-    {
-        if (StepDone(step)) return "is-done";
-        return CurrentStep == step ? "is-current" : "";
-    }
-
-    private sealed record CheckItem(string State, string Text, string? Reason);
-
-    /// <summary>场记单校验清单：视频文件、扩展名、大小、分析模型、提示词逐项状态。</summary>
-    private CheckItem[] Checks
-    {
-        get
-        {
-            CheckItem[] fileChecks;
-            if (limits is null)
-            {
-                fileChecks = [new("", "视频文件", "正在加载上传限制"), new("", "扩展名", "等待上传限制"), new("", "大小", "等待上传限制")];
-            }
-            else if (selected is not { } file)
-            {
-                fileChecks = [new("is-fail", "视频文件", "尚未选择"), new("", "扩展名", "待选择文件"), new("", "大小", "待选择文件")];
-            }
-            else
-            {
-                fileChecks =
-                [
-                    new("is-pass", "视频文件", $"{file.Name} · {Ui.Size(file.Size)}"),
-                    ExtProblemFor(file.Name) is { } extProblem ? new("is-fail", "扩展名", extProblem) : new("is-pass", "扩展名", Path.GetExtension(file.Name)),
-                    SizeProblemFor(file.Size) is { } sizeProblem ? new("is-fail", "大小", sizeProblem) : new("is-pass", "大小", $"{Ui.Size(file.Size)} / {Ui.Size(limits.MaxBytes)}")
-                ];
-            }
-            return [.. fileChecks,
-                SelectedModel is { } model
-                    ? new CheckItem("is-pass", "分析模型", model.ModelId)
-                    : new CheckItem("is-fail", "分析模型", "尚未选择"),
-                promptContent.Length > 16000
-                    ? new CheckItem("is-fail", "提示词", "超过 16000 字符")
-                    : new CheckItem("is-pass", "提示词", $"{promptContent.Length} / 16000 字符")];
-        }
-    }
+    private void ClearError() => uploadError = fileError = modelError = null;
 
     protected override Task OnInitializedAsync() => Run(Load);
 
@@ -301,6 +224,17 @@
     {
         limits = await Api.Get<UploadLimitsDto>("api/tasks/upload-limits");
         prompts = await Api.Get<List<PromptDto>>("api/prompts");
+        if (Template is not null && promptId is null && promptContent.Length == 0)
+        {
+            promptId = prompts.FirstOrDefault(p => p.Id.ToString() == Template)?.Id.ToString();
+            if (promptId is null) Notice = "模板已不存在，请重新选择。";
+            else SelectPrompt();
+        }
+        await LoadModels();
+    }
+
+    private async Task LoadModels()
+    {
         models = await Api.Get<List<ModelDto>>("api/models");
         providers = await Api.Get<List<ProviderDto>>("api/providers");
         providerNames = providers.ToDictionary(p => p.Id, p => p.Name);
@@ -316,12 +250,14 @@
 
     private void SetMode(AnalysisMode value)
     {
+        ClearError();
         mode = value;
         ClearMismatchedModel();
     }
 
     private void OnShowAllChanged()
     {
+        ClearError();
         if (!showAllModels) ClearMismatchedModel();
     }
 
@@ -331,21 +267,25 @@
         if (SelectedModel is { } current && !Ui.ModelMatches(current, mode) && !showAllModels) modelId = null;
     }
 
+    private ValueTask Focus(string id) => JS.InvokeVoidAsync("videoNote.focus", id);
+
     private async Task Upload()
     {
         if (uploading || Busy || module is null) return;
-        uploading = true; progress = 0; uploadError = null; Notice = null;
+        progress = 0; ClearError(); Notice = null;
         try
         {
             var file = selected ?? await module.InvokeAsync<SelectedFile?>("selectedFile", fileInput);
-            if (file is null) { uploadError = "请先选择视频。"; return; }
-            if (FileProblemFor(file.Name, file.Size) is { } problem)
+            if (file is null) { fileError = "请先选择视频。"; await Focus("video-file"); return; }
+            if (FileProblemFor(file.Name, file.Size) is not null)
             {
-                uploadError = problem == "扩展名不受支持" ? "视频扩展名不受支持。" : "文件为空或超过上传大小上限。";
+                await Focus("video-file");
                 return;
             }
-            if (SelectedModel is null) { uploadError = "请选择分析模型。"; return; }
-            if (promptContent.Length > 16000) { uploadError = "提示词最多 16000 字符。"; return; }
+            if (SelectedModel is null) { modelError = "请选择分析模型。"; await Focus("task-model"); return; }
+            if (promptContent.Length > 16000) { await Focus("task-prompt-content"); return; }
+            uploading = true;
+            StateHasChanged();
             var created = await module.InvokeAsync<TaskDto>("upload", fileInput,
                 new { mode = (int)mode, modelConfigId = modelId, promptTemplateId = string.IsNullOrEmpty(promptId) ? null : promptId,
                     promptContent = string.IsNullOrWhiteSpace(promptContent) ? "" : promptContent,
@@ -369,7 +309,7 @@
     {
         if (disposed || module is null || uploading) return;
         selected = await module.InvokeAsync<SelectedFile?>("selectedFile", fileInput);
-        uploadError = null;
+        ClearError();
         await InvokeAsync(StateHasChanged);
     }
 
@@ -378,6 +318,7 @@
         if (module is null) return;
         await module.InvokeVoidAsync("clearFile", fileInput);
         selected = null;
+        ClearError();
     }
 
     private async Task CancelUpload()

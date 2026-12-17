@@ -1,0 +1,33 @@
+@inject IJSRuntime JS
+
+<dialog @ref="dialog" aria-labelledby="editor-title" @oncancel="Close" @oncancel:preventDefault>
+    <div class="dialog-head">
+        <h2 id="editor-title">@Title</h2>
+        <button class="icon-btn" aria-label="关闭" disabled="@Busy" @onclick="Close"><Icon Name="close" /></button>
+    </div>
+    <div class="dialog-body">
+        <ErrorAlert Message="@Error" />
+        @ChildContent
+    </div>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback Cancel { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private ElementReference dialog;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await JS.InvokeVoidAsync("videoNote.show", dialog);
+    }
+
+    private async Task Close()
+    {
+        if (Busy) return;
+        await JS.InvokeVoidAsync("videoNote.close", dialog);
+        await Cancel.InvokeAsync();
+    }
+}

@@ -4,19 +4,19 @@
 <EditForm Model="Value" OnValidSubmit="Save" FormName="model">
     <DataAnnotationsValidator />
     <ValidationSummary />
-    <fieldset disabled="@Busy" style="border:none;padding:0;margin:0;">
+    <fieldset disabled="@Busy">
         <div class="grid cols-2">
             <div class="field">
                 <label for="model-name">Model ID</label>
-                <InputText id="model-name" class="form-control" @bind-Value="Value.ModelId" placeholder="例如 deepseek-v4-flash-vision-exp" />
+                <InputText id="model-name" maxlength="200" class="form-control" @bind-Value="Value.ModelId" placeholder="例如 deepseek-v4-flash-vision-exp" />
             </div>
             <div class="field">
                 <label for="model-context">上下文窗口（token）</label>
-                <InputNumber id="model-context" class="form-control" @bind-Value="Value.ContextWindow" />
+                <InputNumber id="model-context" ParsingErrorMessage="请填写有效的整数。" class="form-control" @bind-Value="Value.ContextWindow" />
             </div>
         </div>
         <div class="field">
-            <span class="field-label">模型能力（可任意组合，用于按模式过滤候选）</span>
+            <span class="field-label">模型能力</span>
             <div class="grid cols-3">
                 <label class="check"><InputCheckbox class="check-input" @bind-Value="Value.SupportsReasoning" /> 思考</label>
                 <label class="check"><InputCheckbox class="check-input" @bind-Value="Value.SupportsToolCalling" /> 工具调用</label>

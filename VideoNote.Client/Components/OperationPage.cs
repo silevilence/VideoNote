@@ -9,6 +9,8 @@ public abstract class OperationPage : ComponentBase
     protected string? Notice { get; set; }
     protected string? RefreshError { get; private set; }
 
+    protected void ResetFeedback() => Notice = Error = null;
+
     protected async Task Refresh(Func<Task> action)
     {
         if (Busy) return;
