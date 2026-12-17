@@ -71,4 +71,11 @@ gh workflow run release.yml --ref main -f version=0.1.0
 - 下载该摘要下的 Linux amd64 应用层并核对文件：`app/wwwroot/_framework/` 中 `blazor.web.js`（200538 字节）及其 gzip/Brotli 变体、`blazor.server.js` 三件套全部存在，即 `0.1.0` 缺失的 6 个文件已补齐；该层共 222 个 `_framework` 文件。
 - 本机无 Docker：Linux 容器启动、Compose 拉取、容器内分析/对话主链路与 NAS 恢复未验证，本次不调用真实模型。
 
+### V0.2.0 发布验收（2026-12-17）
+
+- 标签 `V0.2.0` 指向 [a3feff9](https://github.com/silevilence/VideoNote/commit/a3feff989524a5a5dcce201505e616726e5605d0)。本地发布版本为 `0.2.0`，5 组发布说明测试通过，启动回归核对了 817 个静态资源响应。功能验收见[全站体验审查](review-ui-2026-12-17.md)。
+- [Actions 运行 49992419890](https://github.com/silevilence/VideoNote/actions/runs/49992419890) 的 `release` 与 `latest` 均成功。Linux amd64 镜像构建、推送、Release 创建和 manifest 比较全部通过。
+- [V0.2.0 Release](https://github.com/silevilence/VideoNote/releases/tag/V0.2.0) 于 2026-12-17 06:32 UTC 正式发布。GitHub 最新正式版接口返回 `V0.2.0`，正文与本地提取的更新说明一致。
+- GHCR 匿名 HEAD 请求确认 `ghcr.io/silevilence/videonote:0.2.0` 和 `latest` 均返回 HTTP 200，摘要同为 `sha256:e14b77f72028f6018e6e15ce5ade7bd31232fe76e1341d0fc4eceae44f0d8f41`。本次未回下载镜像层，未实测容器启动或 NAS 升级。
+
 工作流语法与权限依据：[GitHub Actions 工作流语法](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)、[发布 Docker 镜像](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)、[gh release create](https://cli.github.com/manual/gh_release_create)。
